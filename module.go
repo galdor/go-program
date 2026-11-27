@@ -19,23 +19,24 @@ func ModuleDirectoryPath() (string, error) {
 	dirPath := path.Dir(filePath)
 
 	for dirPath != "/" {
-		dirPath = path.Join(dirPath, "..")
-
 		filePath := path.Join(dirPath, refFilePath)
 
 		_, err := os.Stat(filePath)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		} else if err != nil {
+		if err == nil {
+			return dirPath, nil
+		}
+
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				dirPath = path.Join(dirPath, "..")
+				continue
+			}
+
 			return "", fmt.Errorf("cannot stat %q: %v", filePath, err)
 		}
 
 		break
 	}
 
-	if dirPath == "/" {
-		return "", fmt.Errorf("%q not found in parent directories", refFilePath)
-	}
-
-	return dirPath, nil
+	return "", fmt.Errorf("%q not found in parent directories", refFilePath)
 }
